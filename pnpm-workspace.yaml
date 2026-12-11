@@ -23,31 +23,41 @@ onlyBuiltDependencies:
 # Astro fija versiones transitivas con vulnerabilidades altas conocidas
 # (devalue, fast-uri, js-yaml, nanoid, postcss, smol-toml, yaml) y no las
 # actualiza hasta su propio release. Lo mismo pasa con transitivas que fijan
-# wrangler/miniflare (sharp, undici 7) y con las de la cadena de Tailwind
-# (source-map-js, vite). Todas son dependencias de build: ninguna llega al
+# wrangler/miniflare (sharp, undici 7, ws) y con las de la cadena de Tailwind
+# (source-map-js, vite, postcss-selector-parser). `css-what` entra por svgo, el
+# optimizador de SVG de Astro. Todas son dependencias de build: ninguna llega al
 # bundle que se sirve en el navegador, y varias solo se usan en `astro check`,
 # que no corre en el sitio publicado. Aun así, sin esto
 # `pnpm audit --audit-level=high` falla y bloquea el merge por algo que no es
 # explotable aquí.
 #
-# Cada rango es `>=versión parcheada`, sin techo: lo que instala pnpm resuelve son
-# las versiones mayores que ya corrigen el aviso. Cuando Astro actualice su
-# lockfile interno, se pueden borrar las que ya no apliquen; el propio
-# Dependabot abre PR al cambiar las dependencias.
+# Salvo las excepciones comentadas abajo, cada rango es `>=versión parcheada`,
+# sin techo: lo que instala pnpm resuelve son las versiones mayores que ya
+# corrigen el aviso. Cuando Astro actualice su lockfile interno, se pueden borrar
+# las que ya no apliquen; el propio Dependabot abre PR al cambiar las
+# dependencias.
 #
 # Revisar en `pnpm why <paquete>` a cuál depende transitivamente cada una antes
 # de tocar una: un override es una promesa de que la versión arreglada es
 # compatible con lo que la usa.
 overrides:
+  # `css-what` no tiene parche dentro de la 7 que declara svgo: el arreglo solo
+  # existe en la 8. Se comprobó que svgo sigue optimizando el CSS embebido en
+  # los SVG con esa versión.
+  css-what: '>=8.1.0'
   devalue: '>=5.9.3'
-  fast-uri: '>=3.1.8'
+  fast-uri: '>=4.2.3'
   js-yaml: '>=4.3.2'
   nanoid: '>=3.3.18'
   postcss: '>=8.5.23'
+  # `postcss-selector-parser` lo declara @tailwindcss/typography como ^6: se sube
+  # al parche, pero con techo en la 7, que nadie ha probado con el plugin.
+  postcss-selector-parser: '>=6.1.5 <7'
   sharp: '>=0.35.5'
   smol-toml: '>=1.7.1'
   source-map-js: '>=1.2.2'
   vite: '>=8.1.6'
+  ws: '>=8.23.0'
   yaml: '>=2.8.3'
   zod: '>=4.6.6'
   # `undici` es el caso raro: dos líneas mayores conviven en el árbol y no
